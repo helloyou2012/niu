@@ -1,0 +1,22 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  core-tests:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test -p niu-term --locked
+  app-build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release -p niu-app --locked
+      - uses: actions/upload-artifact@v4
+        with:
+          name: niu-terminal-windows
+          path: target/release/niu-terminal.exe

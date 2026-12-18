@@ -1,0 +1,21 @@
+[package]
+name = "niu-app"
+description = "GPU-accelerated terminal client for niubash (gpui)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "niu-terminal"
+path = "src/main.rs"
+
+[dependencies]
+gpui = "=0.3.0"
+gpui_platform = "=0.3.0"
+niu-term = { path = "../niu-term" }
+async-channel = "2"
+image = { version = "0.25", default-features = false }
+log = "0.4"
+
+[target.'cfg(any(target_os = "linux", target_os = "freebsd"))'.dependencies]
+gpui_platform = { version = "=0.3.0", features = ["wayland", "x11"] }
