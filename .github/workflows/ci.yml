@@ -21,6 +21,8 @@ jobs:
           name: niu-terminal-windows
           path: target/release/niu-terminal.exe
   release:
+    env:
+      NIUBASH_VERSION: v1.5.8
     # 推送形如 v0.1.0 的 tag 时，自动创建 GitHub Release 并附上 Windows 构建产物
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [core-tests, app-build-windows]
@@ -45,6 +47,15 @@ jobs:
           name="niu-terminal-${GITHUB_REF_NAME}-windows-x86_64"
           mkdir "$name"
           cp dist/niu-terminal.exe README.md "$name"/
+          # 打包 niubash（MIT，自带 winuxcmd 的 unix 命令），放在 niubash/ 子目录，
+          # niu-terminal 启动时会在程序同目录的 niubash/ 里自动找到 niu.exe
+          nb="niubash-${NIUBASH_VERSION}-win-x64"
+          base="https://github.com/unixwin/niubash/releases/download/${NIUBASH_VERSION}"
+          curl -fsSL -o "$nb.zip" "$base/$nb.zip"
+          curl -fsSL "$base/SHA256SUMS" | grep " $nb.zip\$" | sha256sum -c -
+          unzip -q "$nb.zip"
+          mv "$nb" "$name/niubash"
+          test -f "$name/niubash/niu.exe"
           zip -r "$name.zip" "$name"
           sha256sum "$name.zip" > "$name.zip.sha256"
           echo "ASSET=$name.zip" >> "$GITHUB_ENV"

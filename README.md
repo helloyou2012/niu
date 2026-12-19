@@ -56,6 +56,8 @@ cargo test -p niu-term
 cargo run --release -p niu-app -- [--color-test | --print-default-config | --config-path | --version]
 ```
 
+**发行包**（GitHub Release 的 Windows zip）已内置 [niubash](https://github.com/unixwin/niubash)（MIT，含 unix 命令），解压后直接运行 `niu-terminal.exe` 即可，无需另装。
+
 `niu.exe` 查找顺序：`shell.program` → `NIU_SHELL` → 程序同目录（及 `niubash/`、`bin/`）→ `PATH` → 系统 shell（界面提示）。
 配置：`%APPDATA%\niu-terminal\config.toml`，首次运行生成带注释的模板。Ctrl+, 打开，Ctrl+Shift+, 热重载。
 
