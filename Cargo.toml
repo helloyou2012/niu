@@ -1,9 +1,9 @@
 [workspace]
 resolver = "2"
-members = ["crates/niu-term", "crates/niu-app"]
+members = ["crates/niu-term", "crates/niu-app", "crates/niubash", "crates/niubash-runtime"]
 
 [workspace.package]
-version = "0.1.1"
+version = "0.2.0"
 edition = "2021"
 license = "MIT"
 rust-version = "1.85"
@@ -13,3 +13,10 @@ lto = "thin"
 codegen-units = 1
 strip = true
 panic = "abort"
+
+# niubash is vendored (MIT) and embedded; these patches mirror upstream niubash's root manifest.
+[patch.crates-io]
+# crossterm 0.29.0 with niubash's EOF/Windows-key fixes (see vendor/crossterm-0.29.0/VENDORED.md)
+crossterm = { path = "vendor/crossterm-0.29.0" }
+# the GNU-readline-compatible editor niubash is built on
+ruline = { git = "https://github.com/unixwin/ruline", rev = "ff34aee5504e490842b813bab2f2c32570d76610" }

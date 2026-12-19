@@ -12,7 +12,7 @@ use gpui::{
 };
 use niu_term::config::LoadedConfig;
 use niu_term::panes::{pick_neighbor, ratio_from_drag, Axis as SplitAxis, Dir, Node as PNode, Rect};
-use niu_term::shell::{resolve_shell, ResolvedShell, ShellSource};
+use niu_term::shell::{resolve_shell_with_embedded, ResolvedShell, ShellSource};
 use niu_term::{Config, Session, Theme};
 
 use crate::actions::*;
@@ -106,6 +106,8 @@ pub struct Workspace {
     config: Config,
     theme: Theme,
     shell: ResolvedShell,
+    /// Extra environment for the built-in shell (see `embedded::embedded_shell`).
+    shell_env: Vec<(String, String)>,
     font_family: String,
     notices: Vec<String>,
     focus_handle: FocusHandle,
@@ -159,7 +161,12 @@ impl Workspace {
         }
         notices.extend(loaded.warnings.iter().cloned());
         let theme = build_theme(&loaded.config, &mut notices);
-        let shell = resolve_shell(&loaded.config.shell);
+        let embedded = crate::embedded::embedded_shell();
+        let (embedded_spec, shell_env) = match embedded {
+            Some(e) => (Some(e.spec), e.env),
+            None => (None, Vec::new()),
+        };
+        let shell = resolve_shell_with_embedded(&loaded.config.shell, embedded_spec);
         if shell.source == ShellSource::SystemFallback {
             notices.push(format!(
                 "niu was not found (set shell.program, NIU_SHELL, or put niu on PATH); using {}",
@@ -173,6 +180,7 @@ impl Workspace {
             config: loaded.config,
             theme,
             shell,
+            shell_env,
             font_family,
             notices,
             focus_handle: cx.focus_handle(),
@@ -211,7 +219,11 @@ impl Workspace {
     }
 
     fn spawn_pane(&mut self, cwd: Option<PathBuf>, window: &mut Window, cx: &mut Context<Self>) -> Option<(Entity<TerminalView>, Subscription)> {
-        match start(&self.config, &self.theme, &self.shell.spec, cwd) {
+        let mut config = self.config.clone();
+        for (k, v) in &self.shell_env {
+            config.shell.env.entry(k.clone()).or_insert_with(|| v.clone());
+        }
+        match start(&config, &self.theme, &self.shell.spec, cwd) {
             Ok(started) => Some(self.create_view(started, window, cx)),
             Err(e) => {
                 self.notices.push(format!("Failed to start `{}`: {e}", self.shell.spec.program));

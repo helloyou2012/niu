@@ -1,6 +1,6 @@
 # niu-terminal
 
-基于 **gpui** 的终端客户端，默认运行 **niubash**（`niu.exe`）。Windows 为主要目标，核心在 Linux 上也可运行。
+基于 **gpui** 的终端客户端，**内置 niubash**（bash 兼容 shell，引擎为 rubash）：一个 `niu-terminal.exe` 即可使用，无需另装 shell。Windows 为主要目标，核心在 Linux 上也可运行。
 
 ![color test](docs/screenshots/color-test.png)
 ![split panes](docs/screenshots/split-panes.png)
@@ -56,9 +56,11 @@ cargo test -p niu-term
 cargo run --release -p niu-app -- [--color-test | --print-default-config | --config-path | --version]
 ```
 
-**发行包**（GitHub Release 的 Windows zip）已内置 [niubash](https://github.com/unixwin/niubash)（MIT，含 unix 命令），解压后直接运行 `niu-terminal.exe` 即可，无需另装。
+**内置 shell**：niubash（[unixwin/niubash](https://github.com/unixwin/niubash) v1.5.8，MIT）以库的形式编译进本程序（`crates/niubash*`、`vendor/crossterm`）。同一个可执行文件有两种模式：无参数时打开终端窗口；作为 `niu` / 带 shell 参数（如 `-c`、`--niu-shell`）调用时就是 niubash 本身。每个标签页/分屏仍是各自独立的 shell 进程（终端的标准结构），只是不再需要单独的 `niu.exe`。
+Windows 上窗口程序是 GUI 子系统，没有控制台，无法直接跑在 ConPTY 里，所以首次启动会在 exe 同目录（不可写则 `%LOCALAPPDATA%\niu-terminal\bin`）生成一份控制台子系统的副本 `niu.exe`（同一份代码，仅 PE 子系统标志不同），升级后自动刷新。
+发行包另带 `winuxcmd/`（一整套 unix 命令，各组件许可见 `licenses/`），放在 exe 同目录即可被找到。
 
-`niu.exe` 查找顺序：`shell.program` → `NIU_SHELL` → 程序同目录（及 `niubash/`、`bin/`）→ `PATH` → 系统 shell（界面提示）。
+shell 查找顺序：`shell.program` → `NIU_SHELL` → **内置 niubash** → 程序同目录的 `niu.exe` → `PATH` → 系统 shell（界面提示）。
 配置：`%APPDATA%\niu-terminal\config.toml`，首次运行生成带注释的模板。Ctrl+, 打开，Ctrl+Shift+, 热重载。
 
 ## 默认快捷键（均可在 `[keybindings]` 覆盖）

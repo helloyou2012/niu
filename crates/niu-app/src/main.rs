@@ -2,10 +2,13 @@
 
 mod actions;
 mod convert;
+mod embedded;
 mod keymap;
 mod terminal_element;
 mod terminal_view;
 mod workspace;
+
+use std::process::ExitCode;
 
 use gpui::App;
 use gpui_platform::application;
@@ -45,9 +48,14 @@ fn handle_cli() -> bool {
     true
 }
 
-fn main() {
+fn main() -> ExitCode {
+    // Same executable, two modes: shell (niubash) or window.
+    let args: Vec<std::ffi::OsString> = std::env::args_os().collect();
+    if embedded::wants_shell_mode(&args) {
+        return embedded::run_shell(args);
+    }
     if handle_cli() {
-        return;
+        return ExitCode::SUCCESS;
     }
     let loaded = Config::load();
     if loaded.path.as_ref().is_some_and(|p| !p.exists()) {
@@ -68,4 +76,5 @@ fn main() {
         workspace::open_window(cx, loaded, key_warnings, None);
         cx.activate(true);
     });
+    ExitCode::SUCCESS
 }

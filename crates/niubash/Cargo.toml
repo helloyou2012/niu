@@ -1,0 +1,30 @@
+[package]
+name = "niubash"
+version = "1.5.8"
+edition = "2021"
+license = "MIT"
+description = "niubash (https://github.com/unixwin/niubash) vendored as a library so niu-terminal can embed the shell in a single executable"
+# Vendored from unixwin/niubash v1.5.8 (MIT). See NOTICE.
+autobins = false
+autotests = false
+
+[lib]
+name = "niubash"
+path = "src/main.rs"
+
+[dependencies]
+niubash-runtime = { path = "../niubash-runtime" }
+rubash = { version = "1.5.7", git = "https://github.com/unixwin/rubash.git", rev = "4baeefabb85c09d569b30a15d00558d5fdfa1189" }
+readline-abi = { version = "0.1.0", git = "https://github.com/unixwin/ruline", rev = "ff34aee5504e490842b813bab2f2c32570d76610" }
+anyhow = "1.0"
+env_logger = "0.10"
+log = "0.4"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Networking_WinHttp", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_System_Console", "Win32_System_Pipes", "Win32_Storage_FileSystem", "Win32_Security", "Win32_System_Threading", "Win32_System_Diagnostics_ToolHelp"] }

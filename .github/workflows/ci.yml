@@ -16,6 +16,23 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo build --release -p niu-app --locked
+      - name: Test niu-app (mode selection, console-subsystem twin)
+        run: cargo test --release -p niu-app --locked
+      - name: Smoke test - embedded niubash runs inside niu-terminal.exe
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path target/release/niu-terminal.exe).Path
+          $dir = Join-Path $PWD "smoke"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          # The GUI-subsystem exe has no console, so observe the result through a file.
+          [IO.File]::WriteAllText((Join-Path $dir "t.sh"), "echo smoke-ok > out.txt`necho `$((6*7)) >> out.txt`n")
+          $p = Start-Process -FilePath $exe -ArgumentList @("--niu-shell","t.sh") -WorkingDirectory $dir -Wait -PassThru
+          Write-Host "exit code: $($p.ExitCode)"
+          $out = Join-Path $dir "out.txt"
+          if (-not (Test-Path $out)) { throw "embedded shell produced no output file" }
+          $text = Get-Content $out -Raw
+          Write-Host $text
+          if ($text -notmatch "smoke-ok" -or $text -notmatch "42") { throw "unexpected embedded shell output" }
       - uses: actions/upload-artifact@v4
         with:
           name: niu-terminal-windows
@@ -23,7 +40,7 @@ jobs:
   release:
     env:
       NIUBASH_VERSION: v1.5.8
-    # 推送形如 v0.1.0 的 tag 时，自动创建 GitHub Release 并附上 Windows 构建产物
+    # 推送形如 v0.2.0 的 tag 时，自动创建 GitHub Release 并附上 Windows 构建产物
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [core-tests, app-build-windows]
     runs-on: ubuntu-latest
@@ -47,15 +64,18 @@ jobs:
           name="niu-terminal-${GITHUB_REF_NAME}-windows-x86_64"
           mkdir "$name"
           cp dist/niu-terminal.exe README.md "$name"/
-          # 打包 niubash（MIT，自带 winuxcmd 的 unix 命令），放在 niubash/ 子目录，
-          # niu-terminal 启动时会在程序同目录的 niubash/ 里自动找到 niu.exe
+          # niubash 本体已编译进 niu-terminal.exe；这里只附带它的 unix 命令集 winuxcmd
+          # （MIT，来自 unixwin/niubash 发行包，校验 SHA256），niubash 会在 exe 同目录的
+          # winuxcmd/usr/bin 下找到它。
           nb="niubash-${NIUBASH_VERSION}-win-x64"
           base="https://github.com/unixwin/niubash/releases/download/${NIUBASH_VERSION}"
           curl -fsSL -o "$nb.zip" "$base/$nb.zip"
           curl -fsSL "$base/SHA256SUMS" | grep " $nb.zip\$" | sha256sum -c -
           unzip -q "$nb.zip"
-          mv "$nb" "$name/niubash"
-          test -f "$name/niubash/niu.exe"
+          cp -r "$nb/winuxcmd" "$name/winuxcmd"
+          cp -r "$nb/licenses" "$name/licenses"
+          cp "$nb/LICENSE" "$name/LICENSE-niubash"
+          test -f "$name/winuxcmd/usr/bin/winuxcmd.exe"
           zip -r "$name.zip" "$name"
           sha256sum "$name.zip" > "$name.zip.sha256"
           echo "ASSET=$name.zip" >> "$GITHUB_ENV"
